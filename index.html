@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>taskvet: catch AI benchmark tasks whose tests pass wrong answers</title>
+<meta name="description" content="Open-source quality check for coding-agent tasks and RL environments. Plants small bugs in a task's reference solution and shows which lines the tests never check.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#16202c;line-height:1.55;background:#fff}
+.wrap{max-width:860px;margin:0 auto;padding:0 24px}
+header{padding:56px 0 28px}
+.kicker{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#1b4b8f;font-weight:700;margin:0 0 10px}
+h1{font-size:40px;line-height:1.12;margin:0 0 16px;letter-spacing:-.5px}
+.lead{font-size:19px;color:#3d4856;margin:0 0 24px}
+.btns a{display:inline-block;margin:0 10px 10px 0;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:600}
+.primary{background:#1b4b8f;color:#fff}
+.secondary{border:1.5px solid #c9d3e2;color:#1b4b8f}
+h2{font-size:24px;margin:44px 0 12px}
+p,li{font-size:17px}
+pre{background:#0f1a28;color:#e6edf5;border-radius:10px;padding:18px 20px;overflow-x:auto;font-size:14px;line-height:1.55}
+.ok{color:#7fd68f}.bad{color:#ff8f8f}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+td,th{padding:9px 8px;border-bottom:1px solid #e3e8ef;text-align:left;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#5a6573}
+td:first-child{font-weight:600;white-space:nowrap}
+a{color:#1b4b8f}
+footer{margin:56px 0 40px;padding-top:18px;border-top:1px solid #e3e8ef;color:#5a6573;font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<p class="kicker">taskvet</p>
+<h1>Catch AI benchmark and training tasks whose tests pass wrong answers</h1>
+<p class="lead">AI coding agents are scored on tasks with hidden tests. If the tests miss something, a wrong answer gets full marks, and nobody notices. taskvet checks each task before any model sees it. Open source, no LLM: the same task gives the same report every time.</p>
+<div class="btns">
+<a class="primary" href="https://github.com/suvvvv/taskvet">View on GitHub</a>
+<a class="secondary" href="https://pypi.org/project/taskvet/">pip install taskvet</a>
+</div>
+</header>
+
+<h2>How it works</h2>
+<p>taskvet runs the task's reference solution and an empty one in Docker. Then it plants small bugs in the reference (a flipped comparison, a dropped branch) and leaves out parts of it, and reruns the task's own tests. Every broken version that still passes is a gap in the tests: taskvet shows the exact lines and an input that proves the answer is wrong. It also finds flaky tests, tests leaked to the agent, and settings the runner will ignore.</p>
+<pre>$ taskvet check examples/harbor-weak-boundary-test
+<span class="ok">✓ PASS</span>  Reference solution passes
+<span class="ok">✓ PASS</span>  Tests fail without the solution
+<span class="ok">✓ PASS</span>  Results are stable across runs
+<span class="bad">! WARN</span>  Tests catch small bugs in the solution: 5 of 7 planted bugs caught
+           not caught: shipping.py:5: `&gt;=` -&gt; `&gt;`
+               if total &gt;= 100:
+               shown wrong by: shipping(100)
+                   reference: 0
+                   with `&gt;=` -&gt; `&gt;`: 5</pre>
+<p>It reads Terminal-Bench (Harbor), SkillsBench (BenchFlow) and SWE-bench-style tasks, in Python and Go. There's also a GitHub Action for task repos.</p>
+
+<h2>What it found in public benchmarks</h2>
+<table>
+<tr><th>Benchmark</th><th>Finding</th></tr>
+<tr><td>Aider polyglot</td><td>In 7 of 34 Python tasks, a wrong solution passes every test. <a href="https://github.com/suvvvv/taskvet/blob/main/studies/polyglot-python.md">Study</a></td></tr>
+<tr><td>SkillsBench</td><td>3 of 15 tasks checked give full reward to wrong answers. <a href="https://github.com/benchflow-ai/skillsbench/issues/1120">#1120</a></td></tr>
+<tr><td>Hugging Face Repo2RLEnv</td><td>15 of 100 published environments no longer reward their own correct solution. <a href="https://github.com/huggingface/Repo2RLEnv/issues/322">#322</a></td></tr>
+<tr><td>FrontierSWE v2</td><td>A grader gave 99/99 to a simulator that ignored 25 model parameters. <a href="https://github.com/Proximal-Labs/frontier-swe-v2/issues/24">#24</a></td></tr>
+<tr><td>Terminal-Bench</td><td>A reference solution that loses events. <a href="https://github.com/harbor-framework/terminal-bench/issues/2954">#2954</a></td></tr>
+<tr><td>checkhound-harbor-pi</td><td>Unsafe fixes scored as "safe"; the author added the missing checks the same day.</td></tr>
+</table>
+
+<h2>Try it</h2>
+<pre>pip install taskvet
+taskvet check path/to/task</pre>
+<p>Building eval tasks or RL environments? If taskvet gets one of your tasks wrong, or you want a check it doesn't have, <a href="https://github.com/suvvvv/taskvet/issues">open an issue</a> or email me.</p>
+
+<footer>Built by Suvarna Sanapathi, Bengaluru · <a href="mailto:suvarnasanapathi2001@gmail.com">suvarnasanapathi2001@gmail.com</a> · <a href="https://github.com/suvvvv/taskvet">github.com/suvvvv/taskvet</a></footer>
+</div>
+</body>
+</html>
